@@ -182,14 +182,12 @@
       { id: "vip", name: "باقة VIP", amount: 500, dailyPct: 7.5, days: 30 }
     ];
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
     const statusBadge = document.getElementById("statusBadge");
     const authCard = document.getElementById("authCard");
     const appArea = document.getElementById("appArea");
     const adminTabBtn = document.getElementById("adminTabBtn");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
     const authMsg = document.getElementById("authMsg");
     const planMsg = document.getElementById("planMsg");
     const depMsg = document.getElementById("depMsg");
@@ -224,6 +222,10 @@
       }
     };
 
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
     let currentBalance = 0;
     let unsubs = [];
 
@@ -239,187 +241,4 @@
         const totalReturn = (plan.amount * (plan.dailyPct / 100) * plan.days).toFixed(2);
         const div = document.createElement("div");
         div.className = "plan";
-        div.innerHTML = `
-          <h4>${plan.name}</h4>
-          <div class="price">${plan.amount} USDT</div>
-          <div class="muted">المدة: ${plan.days} أيام — العائد اليومي: ${plan.dailyPct}%</div>
-          <div class="muted">الربح التقديري: <strong>${totalReturn} USDT</strong></div>
-        `;
-        const btn = document.createElement("button");
-        btn.textContent = "استثمر الآن";
-        btn.onclick = () => investInPlan(plan);
-        div.appendChild(btn);
-        grid.appendChild(div);
-      });
-    }
-
-    async function investInPlan(plan) {
-      planMsg.textContent = "";
-      const user = auth.currentUser;
-      if (!user) return;
-      if (currentBalance < plan.amount) {
-        planMsg.textContent = `رصيدك غير كافٍ. تحتاج ${plan.amount} USDT، اذهب إلى قسم الإيداع.`;
-        return;
-      }
-      await updateDoc(doc(db, "users", user.uid), { balance: currentBalance - plan.amount });
-      await addDoc(collection(db, "investments"), {
-        uid: user.uid, email: user.email, planId: plan.id, planName: plan.name,
-        amount: plan.amount, dailyPct: plan.dailyPct, days: plan.days,
-        status: "active", createdAt: serverTimestamp()
-      });
-      planMsg.textContent = `تم تفعيل ${plan.name} بنجاح!`;
-    }
-
-    renderPlans();
-
-    document.getElementById("loginBtn").onclick = async () => {
-      authMsg.textContent = "";
-      try {
-        await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
-      } catch (e) {
-        authMsg.textContent = e.message;
-      }
-    };
-
-    document.getElementById("registerBtn").onclick = async () => {
-      authMsg.textContent = "";
-      try {
-        const refCode = new URLSearchParams(location.search).get("ref") || "";
-        const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
-        await setDoc(doc(db, "users", cred.user.uid), {
-          email: cred.user.email, balance: 0,
-          referredBy: refCode && refCode !== cred.user.uid ? refCode : null,
-          createdAt: serverTimestamp()
-        }, { merge: true });
-      } catch (e) {
-        authMsg.textContent = e.message;
-      }
-    };
-
-    document.getElementById("logoutBtn").onclick = () => signOut(auth);
-
-    document.getElementById("depositBtn").onclick = async () => {
-      depMsg.textContent = "";
-      const user = auth.currentUser;
-      const amount = parseFloat(document.getElementById("depAmount").value);
-      const txid = document.getElementById("depTxid").value.trim();
-      if (!user || isNaN(amount) || amount < MIN_DEPOSIT) {
-        depMsg.textContent = `الحد الأدنى للإيداع هو ${MIN_DEPOSIT} USDT.`;
-        return;
-      }
-      await addDoc(collection(db, "requests"), {
-        uid: user.uid, email: user.email, type: "deposit", network: "BEP20",
-        amount, wallet: txid, status: "pending", referralBonusPaid: false,
-        createdAt: serverTimestamp()
-      });
-      depMsg.textContent = "تم إرسال طلب الإيداع بنجاح.";
-      document.getElementById("depAmount").value = "";
-      document.getElementById("depTxid").value = "";
-    };
-
-    document.getElementById("withdrawBtn").onclick = async () => {
-      wdMsg.textContent = "";
-      const user = auth.currentUser;
-      const amount = parseFloat(document.getElementById("wdAmount").value);
-      const wallet = document.getElementById("wdWallet").value.trim();
-      if (!user || isNaN(amount) || amount < MIN_WITHDRAW || !wallet) {
-        wdMsg.textContent = `الحد الأدنى للسحب هو ${MIN_WITHDRAW} USDT مع إدخال عنوان المحفظة.`;
-        return;
-      }
-      if (currentBalance < amount) {
-        wdMsg.textContent = "رصيدك المتاح غير كافٍ لإتمام هذا السحب.";
-        return;
-      }
-      await addDoc(collection(db, "requests"), {
-        uid: user.uid, email: user.email, type: "withdraw", network: "BEP20",
-        amount, wallet, status: "pending", createdAt: serverTimestamp()
-      });
-      wdMsg.textContent = "تم إرسال طلب السحب بنجاح.";
-      document.getElementById("wdAmount").value = "";
-      document.getElementById("wdWallet").value = "";
-    };
-
-    onAuthStateChanged(auth, async (user) => {
-      cleanup();
-      if (!user) {
-        statusBadge.textContent = "جاهز — غير مسجل";
-        authCard.classList.remove("hidden");
-        appArea.classList.add("hidden");
-        return;
-      }
-
-      authCard.classList.add("hidden");
-      appArea.classList.remove("hidden");
-      document.getElementById("userEmail").textContent = user.email;
-
-      const baseUrl = location.origin + location.pathname;
-      document.getElementById("refLinkBox").textContent = `${baseUrl}?ref=${user.uid}`;
-
-      const userRef = doc(db, "users", user.uid);
-      const snap = await getDoc(userRef);
-      if (!snap.exists()) {
-        const refCode = new URLSearchParams(location.search).get("ref") || "";
-        await setDoc(userRef, {
-          email: user.email, balance: 0,
-          referredBy: refCode && refCode !== user.uid ? refCode : null,
-          createdAt: serverTimestamp()
-        });
-      }
-
-      unsubs.push(onSnapshot(userRef, (d) => {
-        currentBalance = Number(d.data()?.balance ?? 0);
-        document.getElementById("userBalance").textContent = `${currentBalance} USDT`;
-      }));
-
-      unsubs.push(onSnapshot(query(collection(db, "investments"), where("uid", "==", user.uid)), (qs) => {
-        const box = document.getElementById("myInvestments");
-        let total = 0;
-        if (qs.empty) {
-          box.innerHTML = `<div class="muted">لا توجد استثمارات بعد.</div>`;
-        } else {
-          box.innerHTML = "";
-          qs.forEach((docSnap) => {
-            const inv = docSnap.data();
-            total += Number(inv.amount || 0);
-            const div = document.createElement("div");
-            div.className = "item";
-            div.textContent = `${inv.planName} — ${inv.amount} USDT (${inv.dailyPct}% / ${inv.days} أيام) — ${inv.status}`;
-            box.appendChild(div);
-          });
-        }
-        document.getElementById("totalInvested").textContent = `${total} USDT`;
-      }));
-
-      unsubs.push(onSnapshot(query(collection(db, "requests"), where("uid", "==", user.uid)), (qs) => {
-        const depBox = document.getElementById("myDeposits");
-        const wdBox = document.getElementById("myWithdrawals");
-        depBox.innerHTML = "";
-        wdBox.innerHTML = "";
-        let depCount = 0, wdCount = 0;
-
-        qs.forEach((docSnap) => {
-          const r = docSnap.data();
-          const div = document.createElement("div");
-          div.className = "item";
-          div.textContent = `${r.amount} USDT | ${r.network || "BEP20"} | ${r.wallet || "-"} | الحالة: ${r.status}`;
-          if (r.type === "deposit") { depBox.appendChild(div); depCount++; }
-          else { wdBox.appendChild(div); wdCount++; }
-        });
-
-        if (!depCount) depBox.innerHTML = `<div class="muted">لا توجد إيداعات بعد.</div>`;
-        if (!wdCount) wdBox.innerHTML = `<div class="muted">لا توجد سحوبات بعد.</div>`;
-      }));
-
-      unsubs.push(onSnapshot(query(collection(db, "users"), where("referredBy", "==", user.uid)), (qs) => {
-        const box = document.getElementById("myReferrals");
-        document.getElementById("refCount").textContent = String(qs.size);
-        if (qs.empty) {
-          box.innerHTML = `<div class="muted">لا توجد إحالات بعد.</div>`;
-          return;
-        }
-        box.innerHTML = "";
-        qs.forEach((docSnap) => {
-          const u = docSnap.data();
-          const div = document.createElement("div");
-          div.className = "item";
-          div.textContent
+        div.
