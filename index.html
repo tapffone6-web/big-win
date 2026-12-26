@@ -12,9 +12,12 @@
     }
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
-    .wrap { max-width: 900px; margin: 0 auto; }
-    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 16px; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 12px; }
     .badge { background: rgba(34,197,94,.15); color: #4ade80; border: 1px solid rgba(34,197,94,.35); padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: bold; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .nav button { width: auto; flex: 1 1 120px; margin: 0; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .nav button.active { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
     .plan { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -65,51 +68,93 @@
         <div class="stats">
           <div class="stat"><span class="muted">الرصيد المتاح</span><b id="userBalance">0 USDT</b></div>
           <div class="stat"><span class="muted">إجمالي الاستثمار</span><b id="totalInvested">0 USDT</b></div>
-          <div class="stat"><span class="muted">الباقات النشطة</span><b id="activePlansCount">0</b></div>
+          <div class="stat"><span class="muted">عدد الإحالات</span><b id="refCount">0</b></div>
         </div>
         <button id="logoutBtn" class="secondary">تسجيل الخروج</button>
       </div>
 
-      <div class="card">
-        <h3>باقات الاستثمار</h3>
-        <div id="plansGrid" class="grid"></div>
-        <div id="planMsg" class="msg"></div>
+      <div class="nav">
+        <button type="button" class="tab-btn active" data-tab="plansTab">الباقات</button>
+        <button type="button" class="tab-btn" data-tab="depositTab">الإيداع</button>
+        <button type="button" class="tab-btn" data-tab="withdrawTab">السحب</button>
+        <button type="button" class="tab-btn" data-tab="referralsTab">الإحالات</button>
+        <button type="button" class="tab-btn hidden" id="adminTabBtn" data-tab="adminTab">الأدمن</button>
       </div>
 
-      <div class="grid">
+      <!-- قسم الباقات -->
+      <section id="plansTab" class="tab-section">
         <div class="card">
-          <h3>إيداع / سحب</h3>
+          <h3>باقات الاستثمار</h3>
+          <div id="plansGrid" class="grid"></div>
+          <div id="planMsg" class="msg"></div>
+        </div>
+        <div class="card">
+          <h3>استثماراتي النشطة</h3>
+          <div id="myInvestments" class="muted">لا توجد استثمارات بعد.</div>
+        </div>
+      </section>
+
+      <!-- قسم الإيداع -->
+      <section id="depositTab" class="tab-section hidden">
+        <div class="card">
+          <h3>قسم الإيداع</h3>
           <div class="deposit-box">
             <div style="font-weight:bold; color:#facc15;">عنوان الإيداع (USDT — شبكة BEP20)</div>
             <div class="addr" id="depositAddr">0xa1002027f00068ed0ae2546725f4340357167001</div>
-            <div class="muted">أرسل USDT عبر شبكة BEP20 فقط ثم أرسل الطلب لتأكيد الرصيد.</div>
+            <div class="muted">أرسل USDT عبر شبكة BEP20 فقط ثم أرسل طلب الإيداع مع رقم التحويل TxID.</div>
             <button id="copyAddrBtn" type="button" class="secondary">نسخ العنوان</button>
           </div>
-          <input id="txAmount" type="number" step="any" placeholder="المبلغ (USDT)" />
-          <input id="txWallet" type="text" placeholder="عنوان محفظتك (للسحب) أو رقم التحويل TxID (للإيداع)" />
-          <button id="depositBtn">إرسال طلب إيداع</button>
-          <button id="withdrawBtn" class="secondary">إرسال طلب سحب</button>
-          <div id="userMsg" class="msg"></div>
+          <input id="depAmount" type="number" step="any" placeholder="مبلغ الإيداع (USDT)" />
+          <input id="depTxid" type="text" placeholder="رقم التحويل TxID / Hash (اختياري)" />
+          <button id="depositBtn" type="button">إرسال طلب إيداع</button>
+          <div id="depMsg" class="msg"></div>
         </div>
-
         <div class="card">
-          <h3>استثماراتي</h3>
-          <div id="myInvestments" class="muted">لا توجد استثمارات بعد.</div>
+          <h3>سجل الإيداعات</h3>
+          <div id="myDeposits" class="muted">لا توجد إيداعات بعد.</div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <h3>سجل طلباتي</h3>
-        <div id="myRequests" class="muted">لا توجد طلبات بعد.</div>
-      </div>
+      <!-- قسم السحب -->
+      <section id="withdrawTab" class="tab-section hidden">
+        <div class="card">
+          <h3>قسم السحب</h3>
+          <input id="wdAmount" type="number" step="any" placeholder="مبلغ السحب (USDT)" />
+          <input id="wdWallet" type="text" placeholder="عنوان محفظتك (USDT BEP20)" />
+          <button id="withdrawBtn" type="button">إرسال طلب سحب</button>
+          <div id="wdMsg" class="msg"></div>
+        </div>
+        <div class="card">
+          <h3>سجل السحوبات</h3>
+          <div id="myWithdrawals" class="muted">لا توجد سحوبات بعد.</div>
+        </div>
+      </section>
 
-      <div id="adminCard" class="card hidden">
-        <h3>لوحة الأدمن (tapffone6@gmail.com)</h3>
-        <h4>طلبات الإيداع والسحب</h4>
-        <div id="adminRequests" class="muted">لا توجد طلبات حالياً.</div>
-        <h4 style="margin-top:16px;">استثمارات الأعضاء</h4>
-        <div id="adminInvestments" class="muted">لا توجد استثمارات حالياً.</div>
-      </div>
+      <!-- قسم الإحالات -->
+      <section id="referralsTab" class="tab-section hidden">
+        <div class="card">
+          <h3>قسم الإحالات</h3>
+          <div class="muted">شارك رابط الإحالة الخاص بك لدعوة الأعضاء:</div>
+          <div class="addr" id="refLinkBox">...</div>
+          <button id="copyRefBtn" type="button" class="secondary">نسخ رابط الإحالة</button>
+          <div id="refMsg" class="msg"></div>
+        </div>
+        <div class="card">
+          <h3>الأعضاء المحالون</h3>
+          <div id="myReferrals" class="muted">لا توجد إحالات بعد.</div>
+        </div>
+      </section>
+
+      <!-- قسم الأدمن -->
+      <section id="adminTab" class="tab-section hidden">
+        <div class="card">
+          <h3>لوحة الأدمن (tapffone6@gmail.com)</h3>
+          <h4>طلبات الإيداع والسحب</h4>
+          <div id="adminRequests" class="muted">لا توجد طلبات حالياً.</div>
+          <h4 style="margin-top:16px;">استثمارات الأعضاء</h4>
+          <div id="adminInvestments" class="muted">لا توجد استثمارات حالياً.</div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -162,26 +207,48 @@
 
       const authCard = document.getElementById("authCard");
       const appArea = document.getElementById("appArea");
-      const adminCard = document.getElementById("adminCard");
+      const adminTabBtn = document.getElementById("adminTabBtn");
       const authMsg = document.getElementById("authMsg");
-      const userMsg = document.getElementById("userMsg");
       const planMsg = document.getElementById("planMsg");
+      const depMsg = document.getElementById("depMsg");
+      const wdMsg = document.getElementById("wdMsg");
+      const refMsg = document.getElementById("refMsg");
+
+      // تبديل الأقسام
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.querySelectorAll(".tab-section").forEach((s) => s.classList.add("hidden"));
+          document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        };
+      });
 
       document.getElementById("copyAddrBtn").onclick = async () => {
         try {
           await navigator.clipboard.writeText(DEPOSIT_ADDRESS);
-          userMsg.textContent = "تم نسخ عنوان الإيداع بنجاح!";
+          depMsg.textContent = "تم نسخ عنوان الإيداع بنجاح!";
         } catch {
-          userMsg.textContent = "انسخ العنوان يدوياً: " + DEPOSIT_ADDRESS;
+          depMsg.textContent = "انسخ العنوان يدوياً: " + DEPOSIT_ADDRESS;
+        }
+      };
+
+      document.getElementById("copyRefBtn").onclick = async () => {
+        const link = document.getElementById("refLinkBox").textContent;
+        try {
+          await navigator.clipboard.writeText(link);
+          refMsg.textContent = "تم نسخ رابط الإحالة بنجاح!";
+        } catch {
+          refMsg.textContent = "انسخ الرابط يدوياً: " + link;
         }
       };
 
       let currentBalance = 0;
-      let unsubUser = null, unsubMyReq = null, unsubMyInv = null, unsubAdminReq = null, unsubAdminInv = null;
+      let unsubs = [];
 
       function cleanup() {
-        [unsubUser, unsubMyReq, unsubMyInv, unsubAdminReq, unsubAdminInv].forEach((fn) => fn && fn());
-        unsubUser = unsubMyReq = unsubMyInv = unsubAdminReq = unsubAdminInv = null;
+        unsubs.forEach((fn) => fn && fn());
+        unsubs = [];
       }
 
       function renderPlans() {
@@ -210,7 +277,7 @@
         const user = auth.currentUser;
         if (!user) return;
         if (currentBalance < plan.amount) {
-          planMsg.textContent = `رصيدك غير كافٍ. تحتاج ${plan.amount} USDT، أرسل طلب إيداع أولاً.`;
+          planMsg.textContent = `رصيدك غير كافٍ. تحتاج ${plan.amount} USDT، اذهب إلى قسم الإيداع.`;
           return;
         }
         await updateDoc(doc(db, "users", user.uid), { balance: currentBalance - plan.amount });
@@ -236,150 +303,10 @@
       document.getElementById("registerBtn").onclick = async () => {
         authMsg.textContent = "";
         try {
+          const refCode = new URLSearchParams(location.search).get("ref") || "";
           const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
           await setDoc(doc(db, "users", cred.user.uid), {
-            email: cred.user.email, balance: 0, createdAt: serverTimestamp()
-          }, { merge: true });
-        } catch (e) {
-          authMsg.textContent = e.message;
-        }
-      };
-
-      document.getElementById("logoutBtn").onclick = () => signOut(auth);
-
-      async function submitRequest(type) {
-        userMsg.textContent = "";
-        const user = auth.currentUser;
-        const amount = parseFloat(document.getElementById("txAmount").value);
-        const wallet = document.getElementById("txWallet").value.trim();
-        if (!user || isNaN(amount) || amount <= 0) {
-          userMsg.textContent = "أدخل مبلغاً صحيحاً أكبر من 0.";
-          return;
-        }
-        await addDoc(collection(db, "requests"), {
-          uid: user.uid, email: user.email, type, network: "BEP20", amount, wallet,
-          status: "pending", createdAt: serverTimestamp()
-        });
-        userMsg.textContent = "تم إرسال الطلب بنجاح.";
-        document.getElementById("txAmount").value = "";
-        document.getElementById("txWallet").value = "";
-      }
-
-      document.getElementById("depositBtn").onclick = () => submitRequest("deposit");
-      document.getElementById("withdrawBtn").onclick = () => submitRequest("withdraw");
-
-      onAuthStateChanged(auth, async (user) => {
-        cleanup();
-        if (!user) {
-          statusBadge.textContent = "غير مسجل الدخول";
-          authCard.classList.remove("hidden");
-          appArea.classList.add("hidden");
-          return;
-        }
-
-        authCard.classList.add("hidden");
-        appArea.classList.remove("hidden");
-        document.getElementById("userEmail").textContent = user.email;
-
-        const userRef = doc(db, "users", user.uid);
-        const snap = await getDoc(userRef);
-        if (!snap.exists()) {
-          await setDoc(userRef, { email: user.email, balance: 0, createdAt: serverTimestamp() });
-        }
-
-        unsubUser = onSnapshot(userRef, (d) => {
-          currentBalance = Number(d.data()?.balance ?? 0);
-          document.getElementById("userBalance").textContent = `${currentBalance} USDT`;
-        });
-
-        unsubMyInv = onSnapshot(query(collection(db, "investments"), where("uid", "==", user.uid)), (qs) => {
-          const box = document.getElementById("myInvestments");
-          let total = 0, count = 0;
-          if (qs.empty) {
-            box.innerHTML = `<div class="muted">لا توجد استثمارات بعد.</div>`;
-          } else {
-            box.innerHTML = "";
-            qs.forEach((docSnap) => {
-              const inv = docSnap.data();
-              total += Number(inv.amount || 0);
-              if (inv.status === "active") count++;
-              const div = document.createElement("div");
-              div.className = "item";
-              div.textContent = `${inv.planName} — ${inv.amount} USDT (${inv.dailyPct}% / ${inv.days} أيام) — ${inv.status}`;
-              box.appendChild(div);
-            });
-          }
-          document.getElementById("totalInvested").textContent = `${total} USDT`;
-          document.getElementById("activePlansCount").textContent = String(count);
-        });
-
-        unsubMyReq = onSnapshot(query(collection(db, "requests"), where("uid", "==", user.uid)), (qs) => {
-          const box = document.getElementById("myRequests");
-          if (qs.empty) {
-            box.innerHTML = `<div class="muted">لا توجد طلبات بعد.</div>`;
-            return;
-          }
-          box.innerHTML = "";
-          qs.forEach((docSnap) => {
-            const r = docSnap.data();
-            const div = document.createElement("div");
-            div.className = "item";
-            div.textContent = `${r.type} | ${r.amount} USDT | ${r.network || "BEP20"} | ${r.wallet || "-"} | الحالة: ${r.status}`;
-            box.appendChild(div);
-          });
-        });
-
-        const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
-        statusBadge.textContent = isAdmin ? "متصل كأدمن" : "متصل كمستخدم";
-        adminCard.classList.toggle("hidden", !isAdmin);
-
-        if (isAdmin) {
-          unsubAdminReq = onSnapshot(collection(db, "requests"), (qs) => {
-            const box = document.getElementById("adminRequests");
-            box.innerHTML = "";
-            qs.forEach((docSnap) => {
-              const r = docSnap.data();
-              const div = document.createElement("div");
-              div.className = "item";
-              div.innerHTML = `<div>${r.email} — ${r.type} — ${r.amount} USDT (${r.network || "BEP20"}) — <b>${r.status}</b></div><div class="muted">المحفظة / TxID: ${r.wallet || "-"}</div>`;
-              if (r.status === "pending") {
-                const ok = document.createElement("button");
-                ok.textContent = "قبول";
-                ok.onclick = async () => {
-                  const uRef = doc(db, "users", r.uid);
-                  const uSnap = await getDoc(uRef);
-                  const bal = Number(uSnap.data()?.balance || 0);
-                  const next = r.type === "deposit" ? bal + Number(r.amount) : Math.max(0, bal - Number(r.amount));
-                  await updateDoc(uRef, { balance: next });
-                  await updateDoc(doc(db, "requests", docSnap.id), { status: "approved" });
-                };
-                const no = document.createElement("button");
-                no.textContent = "رفض";
-                no.className = "danger";
-                no.onclick = () => updateDoc(doc(db, "requests", docSnap.id), { status: "rejected" });
-                div.appendChild(ok);
-                div.appendChild(no);
-              }
-              box.appendChild(div);
-            });
-          });
-
-          unsubAdminInv = onSnapshot(collection(db, "investments"), (qs) => {
-            const box = document.getElementById("adminInvestments");
-            box.innerHTML = "";
-            qs.forEach((docSnap) => {
-              const inv = docSnap.data();
-              const div = document.createElement("div");
-              div.className = "item";
-              div.textContent = `${inv.email} — ${inv.planName} — ${inv.amount} USDT — ${inv.status}`;
-              box.appendChild(div);
-            });
-          });
-        }
-      });
-    } catch (err) {
-      showBootError("تعذر تشغيل Firebase: " + (err?.message || err));
-    }
-  </script>
-</body>
-</html>
+            email: cred.user.email,
+            balance: 0,
+            referredBy: refCode && refCode !== cred.user.uid ? refCode : null,
+            createdAt: serverTimestamp()
