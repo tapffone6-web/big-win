@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Big Win</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .card { max-width: 520px; margin: 0 auto 16px; background: #1e293b; border-radius: 12px; padding: 18px; }
+    input, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; box-sizing: border-box; }
+    input { background: #0f172a; color: #fff; }
+    button { background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; border: none; }
+    button.secondary { background: #334155; color: #f8fafc; }
+    .hidden { display: none; }
+    .msg { margin-top: 10px; font-size: 14px; color: #fde047; }
+    .item { background: #0f172a; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Big Win</h2>
+    <div id="status" class="msg">جاري التحميل...</div>
+  </div>
+
+  <div id="authCard" class="card hidden">
+    <h3>تسجيل الدخول</h3>
+    <input id="email" type="email" placeholder="البريد الإلكتروني" />
+    <input id="password" type="password" placeholder="كلمة المرور" />
+    <button id="loginBtn">دخول</button>
+    <button id="registerBtn" class="secondary">إنشاء حساب جديد</button>
+    <div id="authMsg" class="msg"></div>
+  </div>
+
+  <div id="userCard" class="card hidden">
+    <h3>حسابي</h3>
+    <div>البريد: <span id="userEmail"></span></div>
+    <div>الرصيد: <strong id="userBalance">0</strong> USDT</div>
+    <input id="txAmount" type="number" step="any" placeholder="مبلغ الإيداع / السحب (USDT)" />
+    <input id="txWallet" type="text" placeholder="عنوان المحفظة (مثلاً TRC20 / BEP20)" />
+    <button id="depositBtn">إرسال طلب إيداع</button>
+    <button id="withdrawBtn" class="secondary">إرسال طلب سحب</button>
+    <button id="logoutBtn" class="secondary">تسجيل الخروج</button>
+    <div id="userMsg" class="msg"></div>
+    <h4>طلباتي</h4>
+    <div id="myRequests"></div>
+  </div>
+
+  <div id="adminCard" class="card hidden">
+    <h3>لوحة الأدمن (tapffone6@gmail.com)</h3>
+    <div id="adminRequests"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, addDoc,
+      query, where, onSnapshot, updateDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const ADMIN_EMAIL = "tapffone6@gmail.com";
+
+    // ضع إعدادات مشروعك big-win-app-e1800 من Firebase Console -> Project settings
+    const firebaseConfig = {
+      apiKey: "PUT_YOUR_API_KEY_HERE",
+      authDomain: "big-win-app-e1800.firebaseapp.com",
+      projectId: "big-win-app-e1800",
+      storageBucket: "big-win-app-e1800.firebasestorage.app",
+      messagingSenderId: "PUT_YOUR_SENDER_ID_HERE",
+      appId: "PUT_YOUR_APP_ID_HERE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const statusEl = document.getElementById("status");
+    const authCard = document.getElementById("authCard");
+    const userCard = document.getElementById("userCard");
+    const adminCard = document.getElementById("adminCard");
+    const authMsg = document.getElementById("authMsg");
+    const userMsg = document.getElementById("userMsg");
+
+    let unsubUser = null;
+    let unsubMyReq = null;
+    let unsubAdminReq = null;
+
+    function cleanupListeners() {
+      if (unsubUser) unsubUser();
+      if (unsubMyReq) unsubMyReq();
+      if (unsubAdminReq) unsubAdminReq();
+      unsubUser = unsubMyReq = unsubAdminReq = null;
+    }
+
+    document.getElementById("loginBtn").onclick = async () => {
+      authMsg.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+      } catch (e) {
+        authMsg.textContent = e.message;
+      }
+    };
+
+    document.getElementById("registerBtn").onclick = async () => {
+      authMsg.textContent = "";
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          email: cred.user.email,
+          balance: 0,
+          createdAt: serverTimestamp()
+        }, { merge: true });
+      } catch (e) {
+        authMsg.textContent = e.message;
+      }
+    };
+
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    async function submitRequest(type) {
+      userMsg.textContent = "";
+      const user = auth.currentUser;
+      const amount = parseFloat(document.getElementById("txAmount").value);
+      const wallet = document.getElementById("txWallet").value.trim();
+      if (!user || isNaN(amount) || amount <= 0) {
+        userMsg.textContent = "أدخل مبلغاً صحيحاً أكبر من 0.";
+        return;
+      }
+      await addDoc(collection(db, "requests"), {
+        uid: user.uid,
+        email: user.email,
+        type,
+        amount,
+        wallet,
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+      userMsg.textContent = "تم إرسال الطلب بنجاح.";
+      document.getElementById("txAmount").value = "";
+    }
+
+    document.getElementById("depositBtn").onclick = () => submitRequest("deposit");
+    document.getElementById("withdrawBtn").onclick = () => submitRequest("withdraw");
+
+    onAuthStateChanged(auth, async (user) => {
+      cleanupListeners();
+      if (!user) {
+        statusEl.textContent = "غير مسجل الدخول";
+        authCard.classList.remove("hidden");
+        userCard.classList.add("hidden");
+        adminCard.classList.add("hidden");
+        return;
+      }
+
+      authCard.classList.add("hidden");
+      userCard.classList.remove("hidden");
+      document.getElementById("userEmail").textContent = user.email;
+
+      const userRef = doc(db, "users", user.uid);
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, { email: user.email, balance: 0, createdAt: serverTimestamp() });
+      }
+
+      unsubUser = onSnapshot(userRef, (d) => {
+        const data = d.data() || {};
+        document.getElementById("userBalance").textContent = data.balance ?? 0;
+      });
+
+      const myQ = query(collection(db, "requests"), where("uid", "==", user.uid));
+      unsubMyReq = onSnapshot(myQ, (qs) => {
+        const box = document.getElementById("myRequests");
+        box.innerHTML = "";
+        qs.forEach((docSnap) => {
+          const r = docSnap.data();
+          const div = document.createElement("div");
+          div.className = "item";
+          div.textContent = `${r.type} | ${r.amount} USDT | الحالة: ${r.status}`;
+          box.appendChild(div);
+        });
+      });
+
+      const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+      statusEl.textContent = isAdmin ? "متصل كأدمن" : "متصل كمستخدم";
+      adminCard.classList.toggle("hidden", !isAdmin);
+
+      if (isAdmin) {
+        unsubAdminReq = onSnapshot(collection(db, "requests"), (qs) => {
+          const box = document.getElementById("adminRequests");
+          box.innerHTML = "";
+          qs.forEach((docSnap) => {
+            const r = docSnap.data();
+            const div = document.createElement("div");
+            div.className = "item";
+            div.innerHTML = `
+              <div>${r.email} — ${r.type} — ${r.amount} USDT — <b>${r.status}</b></div>
+              <div>المحفظة: ${r.wallet || "-"}</div>
+            `;
+            if (r.status === "pending") {
+              const approveBtn = document.createElement("button");
+              approveBtn.textContent = "قبول";
+              approveBtn.onclick = async () => {
+                const uRef = doc(db, "users", r.uid);
+                const uSnap = await getDoc(uRef);
+                const currentBal = (uSnap.data()?.balance) || 0;
+                const nextBal = r.type === "deposit" ? currentBal + r.amount : Math.max(0, currentBal - r.amount);
+                await updateDoc(uRef, { balance: nextBal });
+                await updateDoc(doc(db, "requests", docSnap.id), { status: "approved" });
+              };
+              const rejectBtn = document.createElement("button");
+              rejectBtn.textContent = "رفض";
+              rejectBtn.className = "secondary";
+              rejectBtn.onclick = () => updateDoc(doc(db, "requests", docSnap.id), { status: "rejected" });
+              div.appendChild(approveBtn);
+              div.appendChild(rejectBtn);
+            }
+            box.appendChild(div);
+          });
+        });
+      }
+    });
+  </script>
+</body>
+</html>
