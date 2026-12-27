@@ -39,15 +39,15 @@
     <div id="st" class="badge">جاهز — غير مسجل</div>
   </div>
 
-  <div id="diagBox" class="diag">الوضع المحلي شغال — اضغط دخول أو دخول سريع للأدمن.</div>
+  <div id="diagBox" class="diag">الوضع المحلي المباشر شغال — اضغط دخول سريع كأدمن.</div>
 
   <div id="authBox" class="card">
     <h3 style="margin-top:0">تسجيل الدخول أو إنشاء حساب</h3>
     <input id="email" type="email" value="tapffone6@gmail.com" placeholder="البريد الإلكتروني" />
     <input id="pass" type="password" value="123456" placeholder="كلمة المرور" />
-    <button id="loginBtn" type="button">دخول</button>
-    <button id="regBtn" type="button" class="sec">إنشاء حساب جديد</button>
-    <button id="quickAdmBtn" type="button" class="sec">دخول سريع كأدمن</button>
+    <button type="button" onclick="bwLogin()">دخول</button>
+    <button type="button" class="sec" onclick="bwLogin()">إنشاء حساب جديد</button>
+    <button type="button" class="sec" onclick="bwQuickAdmin()">دخول سريع كأدمن</button>
     <div id="authMsg" class="msg"></div>
   </div>
 
@@ -59,15 +59,15 @@
         <div class="stat"><span style="color:#94a3b8;font-size:12px">إجمالي الاستثمار</span><b id="uInv">0 USDT</b></div>
         <div class="stat"><span style="color:#94a3b8;font-size:12px">عدد الإحالات</span><b id="uRefCount">0</b></div>
       </div>
-      <button id="outBtn" type="button" class="sec">تسجيل الخروج</button>
+      <button type="button" class="sec" onclick="bwLogout()">تسجيل الخروج</button>
     </div>
 
     <div class="nav">
-      <button type="button" class="tab active" data-t="tPlans">الباقات</button>
-      <button type="button" class="tab" data-t="tDep">الإيداع</button>
-      <button type="button" class="tab" data-t="tWd">السحب</button>
-      <button type="button" class="tab" data-t="tRef">الإحالات</button>
-      <button type="button" class="tab hidden" id="admBtn" data-t="tAdm">الأدمن</button>
+      <button type="button" class="tab active" onclick="bwTab('tPlans', this)">الباقات</button>
+      <button type="button" class="tab" onclick="bwTab('tDep', this)">الإيداع</button>
+      <button type="button" class="tab" onclick="bwTab('tWd', this)">السحب</button>
+      <button type="button" class="tab" onclick="bwTab('tRef', this)">الإحالات</button>
+      <button type="button" class="tab hidden" id="admBtn" onclick="bwTab('tAdm', this)">الأدمن</button>
     </div>
 
     <div id="tPlans" class="card secTab">
@@ -81,10 +81,10 @@
     <div id="tDep" class="card secTab hidden">
       <h3 style="margin-top:0">الإيداع (الحد الأدنى 10 USDT — BEP20)</h3>
       <div id="depAddr" class="addr">0xa1002027f00068ed0ae2546725f4340357167001</div>
-      <button id="copyDepBtn" type="button" class="sec">نسخ عنوان الإيداع</button>
+      <button type="button" class="sec" onclick="bwCopy(DEPOSIT_ADDR, 'depMsg')">نسخ عنوان الإيداع</button>
       <input id="depAmt" type="number" min="10" step="any" placeholder="المبلغ (10 USDT على الأقل)" />
       <input id="depTx" type="text" placeholder="TxID (اختياري)" />
-      <button id="depBtn" type="button">إرسال طلب إيداع</button>
+      <button type="button" onclick="bwDeposit()">إرسال طلب إيداع</button>
       <div id="depMsg" class="msg"></div>
       <h4>إيداعاتي</h4>
       <div id="myDep"></div>
@@ -94,7 +94,7 @@
       <h3 style="margin-top:0">السحب (الحد الأدنى 1 USDT — BEP20)</h3>
       <input id="wdAmt" type="number" min="1" step="any" placeholder="المبلغ (1 USDT على الأقل)" />
       <input id="wdWal" type="text" placeholder="عنوان محفظتك BEP20" />
-      <button id="wdBtn" type="button">إرسال طلب سحب</button>
+      <button type="button" onclick="bwWithdraw()">إرسال طلب سحب</button>
       <div id="wdMsg" class="msg"></div>
       <h4>سحوباتي</h4>
       <div id="myWd"></div>
@@ -103,7 +103,7 @@
     <div id="tRef" class="card secTab hidden">
       <h3 style="margin-top:0">الإحالات (10%)</h3>
       <div id="refLink" class="addr"></div>
-      <button id="copyRefBtn" type="button" class="sec">نسخ رابط الإحالة</button>
+      <button type="button" class="sec" onclick="bwCopy(document.getElementById('refLink').textContent, 'refMsg')">نسخ رابط الإحالة</button>
       <div id="refMsg" class="msg"></div>
       <h4>الأعضاء المحالون</h4>
       <div id="myRef"></div>
@@ -118,77 +118,211 @@
 </div>
 
 <script>
-(function(){
-  const ADMIN = "tapffone6@gmail.com";
-  const DEPOSIT_ADDR = "0xa1002027f00068ed0ae2546725f4340357167001";
-  const PLANS = [
-    { id:"p1", name:"الباقة الأولى", amt:10,  daily:1.2, days:30 },
-    { id:"p2", name:"الباقة الثانية", amt:35,  daily:2.8, days:30 },
-    { id:"p3", name:"الباقة الثالثة", amt:75,  daily:9,   days:30 },
-    { id:"p4", name:"الباقة الرابعة", amt:100, daily:14,  days:30 },
-    { id:"p5", name:"الباقة الخامسة", amt:200, daily:20,  days:30 }
-  ];
-  const KEY = "bigwin_demo_v2";
-  let memStore = { users:{}, investments:[], requests:[] };
-  let currentUser = null, bal = 0;
+const ADMIN = "tapffone6@gmail.com";
+const DEPOSIT_ADDR = "0xa1002027f00068ed0ae2546725f4340357167001";
+const PLANS = [
+  { id:"p1", name:"الباقة الأولى", amt:10,  daily:1.2, days:30 },
+  { id:"p2", name:"الباقة الثانية", amt:35,  daily:2.8, days:30 },
+  { id:"p3", name:"الباقة الثالثة", amt:75,  daily:9,   days:30 },
+  { id:"p4", name:"الباقة الرابعة", amt:100, daily:14,  days:30 },
+  { id:"p5", name:"الباقة الخامسة", amt:200, daily:20,  days:30 }
+];
+const KEY = "bigwin_demo_v3";
+let mem = { users:{}, investments:[], requests:[] };
+let currentUser = null, bal = 0;
 
-  function loadStore(){
-    try { return JSON.parse(localStorage.getItem(KEY)) || memStore; }
-    catch { return memStore; }
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || mem; }
+  catch (e) { return mem; }
+}
+function saveStore(s) {
+  mem = s;
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+}
+
+function bwCopy(txt, msgId) {
+  const el = document.getElementById(msgId);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function(){ el.textContent = "تم النسخ."; }).catch(function(){ el.textContent = txt; });
+  } else {
+    el.textContent = txt;
   }
-  function saveStore(s){
-    memStore = s;
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}
+
+function bwTab(id, btn) {
+  const tabs = document.querySelectorAll(".tab");
+  for (let i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+  if (btn) btn.classList.add("active");
+  const secs = document.querySelectorAll(".secTab");
+  for (let i = 0; i < secs.length; i++) secs[i].classList.add("hidden");
+  document.getElementById(id).classList.remove("hidden");
+}
+
+function bwRenderPlans() {
+  const box = document.getElementById("plansList");
+  box.innerHTML = "";
+  for (let i = 0; i < PLANS.length; i++) {
+    const p = PLANS[i];
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = "<b>" + p.name + "</b> — " + p.amt + "$ | ربح يومي: <b style='color:#4ade80'>" + p.daily + "$</b> | المدة: " + p.days + " يوم" +
+      "<button type='button' onclick='bwInvest(" + i + ")'>استثمر الآن</button>";
+    box.appendChild(div);
   }
+}
 
-  const $ = id => document.getElementById(id);
-  const st = $("st"), authBox = $("authBox"), appBox = $("appBox"), authMsg = $("authMsg");
+function bwInvest(i) {
+  const p = PLANS[i];
+  const msg = document.getElementById("planMsg");
+  if (!currentUser) { msg.textContent = "سجّل الدخول أولاً."; return; }
+  if (bal < p.amt) { msg.textContent = "رصيدك غير كافٍ. تحتاج " + p.amt + " USDT."; return; }
+  const s = loadStore();
+  s.users[currentUser.uid].balance = bal - p.amt;
+  s.investments.push({ uid:currentUser.uid, email:currentUser.email, planName:p.name, amount:p.amt, status:"active" });
+  saveStore(s);
+  bwRenderUser();
+  msg.textContent = "تم تفعيل " + p.name + " بنجاح.";
+}
 
-  function copyText(text, msgEl, okText){
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(()=>msgEl.textContent=okText).catch(()=>msgEl.textContent=text);
-    } else {
-      msgEl.textContent = text;
+function bwRenderUser() {
+  const u = currentUser;
+  if (!u) return;
+  const s = loadStore();
+  const uData = s.users[u.uid] || { email:u.email, balance:0, referredBy:null };
+  bal = Number(uData.balance || 0);
+  document.getElementById("uBal").textContent = bal.toFixed(2) + " USDT";
+
+  const invs = s.investments.filter(function(x){ return x.uid === u.uid; });
+  let totalInv = 0;
+  let invHtml = "";
+  for (let i = 0; i < invs.length; i++) {
+    totalInv += Number(invs[i].amount || 0);
+    invHtml += "<div class='item'>" + invs[i].planName + " — " + invs[i].amount + "$ — " + invs[i].status + "</div>";
+  }
+  document.getElementById("uInv").textContent = totalInv.toFixed(2) + " USDT";
+  document.getElementById("myInv").innerHTML = invHtml || "<div class='item'>لا توجد استثمارات بعد.</div>";
+
+  const reqs = s.requests.filter(function(r){ return r.uid === u.uid; });
+  const deps = reqs.filter(function(r){ return r.type === "deposit"; });
+  const wds = reqs.filter(function(r){ return r.type === "withdraw"; });
+  document.getElementById("myDep").innerHTML = deps.map(function(r){ return "<div class='item'>" + r.amount + " USDT — " + r.status + "</div>"; }).join("") || "<div class='item'>لا توجد إيداعات بعد.</div>";
+  document.getElementById("myWd").innerHTML = wds.map(function(r){ return "<div class='item'>" + r.amount + " USDT — " + r.status + "</div>"; }).join("") || "<div class='item'>لا توجد سحوبات بعد.</div>";
+
+  const refs = Object.entries(s.users).filter(function(pair){ return pair[1].referredBy === u.uid; });
+  document.getElementById("uRefCount").textContent = String(refs.length);
+  document.getElementById("myRef").innerHTML = refs.map(function(pair){ return "<div class='item'>" + (pair[1].email || pair[0]) + "</div>"; }).join("") || "<div class='item'>لا توجد إحالات بعد.</div>";
+
+  const isAdm = (u.email || "").toLowerCase() === ADMIN;
+  document.getElementById("st").textContent = isAdm ? "متصل كأدمن" : "متصل";
+  document.getElementById("admBtn").classList.toggle("hidden", !isAdm);
+
+  if (isAdm) {
+    const box = document.getElementById("admReq");
+    box.innerHTML = "";
+    if (!s.requests.length) {
+      box.innerHTML = "<div class='item'>لا توجد طلبات حالياً.</div>";
+      return;
+    }
+    for (let i = 0; i < s.requests.length; i++) {
+      const r = s.requests[i];
+      const div = document.createElement("div");
+      div.className = "item";
+      let html = r.email + " | " + r.type + " | " + r.amount + " USDT | <b>" + r.status + "</b>";
+      if (r.status === "pending") {
+        html += "<button type='button' onclick='bwDecide(" + i + ", \"approved\")'>قبول</button>" +
+                "<button type='button' class='red' onclick='bwDecide(" + i + ", \"rejected\")'>رفض</button>";
+      }
+      div.innerHTML = html;
+      box.appendChild(div);
     }
   }
-  $("copyDepBtn").addEventListener("click", ()=>copyText(DEPOSIT_ADDR, $("depMsg"), "تم نسخ عنوان الإيداع!"));
-  $("copyRefBtn").addEventListener("click", ()=>copyText($("refLink").textContent, $("refMsg"), "تم نسخ رابط الإحالة!"));
+}
 
-  document.querySelectorAll(".tab").forEach(b=>{
-    b.addEventListener("click", ()=>{
-      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-      b.classList.add("active");
-      document.querySelectorAll(".secTab").forEach(s=>s.classList.add("hidden"));
-      $(b.dataset.t).classList.remove("hidden");
-    });
-  });
+function bwDecide(index, decision) {
+  const s = loadStore();
+  const r = s.requests[index];
+  if (!r || r.status !== "pending") return;
+  const target = s.users[r.uid] || { email:r.email, balance:0, referredBy:null };
+  if (decision === "approved") {
+    if (r.type === "deposit") {
+      target.balance = Number(target.balance || 0) + Number(r.amount);
+      if (!r.referralBonusPaid && target.referredBy && s.users[target.referredBy]) {
+        s.users[target.referredBy].balance = Number(s.users[target.referredBy].balance || 0) + Number(r.amount) * 0.10;
+      }
+      r.referralBonusPaid = true;
+    } else {
+      target.balance = Math.max(0, Number(target.balance || 0) - Number(r.amount));
+    }
+    r.status = "approved";
+    document.getElementById("admMsg").textContent = "تم قبول الطلب.";
+  } else {
+    r.status = "rejected";
+    document.getElementById("admMsg").textContent = "تم رفض الطلب.";
+  }
+  s.users[r.uid] = target;
+  saveStore(s);
+  bwRenderUser();
+}
 
-  const plansList = $("plansList");
-  PLANS.forEach(p=>{
-    const d = document.createElement("div"); d.className = "item";
-    d.innerHTML = `<b>${p.name}</b> — ${p.amt}$ | ربح يومي: <b style="color:#4ade80">${p.daily}$</b> | المدة: ${p.days} يوم`;
-    const btn = document.createElement("button"); btn.textContent = "استثمر الآن";
-    btn.addEventListener("click", ()=>{
-      if (!currentUser) return;
-      if (bal < p.amt) { $("planMsg").textContent = `رصيدك غير كافٍ. تحتاج ${p.amt} USDT.`; return; }
-      const s = loadStore();
-      s.users[currentUser.uid].balance = bal - p.amt;
-      s.investments.push({ id:String(Date.now()), uid:currentUser.uid, email:currentUser.email, planName:p.name, amount:p.amt, dailyProfit:p.daily, days:p.days, status:"active" });
-      saveStore(s); renderUser(currentUser);
-      $("planMsg").textContent = `تم تفعيل ${p.name} بنجاح!`;
-    });
-    d.appendChild(btn); plansList.appendChild(d);
-  });
+function bwEnter(em) {
+  const clean = (em || ADMIN).trim().toLowerCase();
+  const uid = "u_" + clean.replace(/[^a-z0-9]/g, "_").slice(0, 16);
+  const s = loadStore();
+  if (!s.users[uid]) {
+    const ref = new URLSearchParams(location.search).get("ref") || "";
+    s.users[uid] = { email:clean, balance:0, referredBy: (ref && ref !== uid) ? ref : null };
+    saveStore(s);
+  }
+  currentUser = { uid:uid, email:clean };
+  document.getElementById("authBox").classList.add("hidden");
+  document.getElementById("appBox").classList.remove("hidden");
+  document.getElementById("uEmail").textContent = clean;
+  document.getElementById("refLink").textContent = location.origin + location.pathname + "?ref=" + uid;
+  document.getElementById("authMsg").textContent = "";
+  bwRenderPlans();
+  bwRenderUser();
+}
 
-  function renderUser(u){
-    const s = loadStore();
-    const uData = s.users[u.uid] || { email:u.email, balance:0, referredBy:null };
-    bal = Number(uData.balance || 0);
-    $("uBal").textContent = bal.toFixed(2) + " USDT";
+function bwLogin() {
+  bwEnter(document.getElementById("email").value);
+}
+function bwQuickAdmin() {
+  bwEnter(ADMIN);
+}
+function bwLogout() {
+  currentUser = null;
+  document.getElementById("appBox").classList.add("hidden");
+  document.getElementById("authBox").classList.remove("hidden");
+  document.getElementById("st").textContent = "جاهز — غير مسجل";
+}
 
-    const invs = s.investments.filter(x=>x.uid===u.uid);
-    $("uInv").textContent = invs.reduce((a,b)=>a+Number(b.amount||0),0).toFixed(2) + " USDT";
-    $("myInv").innerHTML = invs.map(x=>`<div class="item">${x.planName} — ${x.amount}$ — ${x.status}</div>`).join("") || `<div class="item">لا توجد استثمارات بعد.</div>`;
+function bwDeposit() {
+  const amt = parseFloat(document.getElementById("depAmt").value);
+  const msg = document.getElementById("depMsg");
+  if (!currentUser || isNaN(amt) || amt < 10) { msg.textContent = "الحد الأدنى 10 USDT"; return; }
+  const s = loadStore();
+  s.requests.push({ uid:currentUser.uid, email:currentUser.email, type:"deposit", amount:amt, wallet:document.getElementById("depTx").value.trim(), status:"pending", referralBonusPaid:false });
+  saveStore(s);
+  bwRenderUser();
+  msg.textContent = "تم إرسال طلب الإيداع.";
+  document.getElementById("depAmt").value = "";
+  document.getElementById("depTx").value = "";
+}
 
-    const reqs = s.requests.filter(r=>r.uid===u.uid);
-    $("myDep").innerHTML = reqs.
+function bwWithdraw() {
+  const amt = parseFloat(document.getElementById("wdAmt").value);
+  const wal = document.getElementById("wdWal").value.trim();
+  const msg = document.getElementById("wdMsg");
+  if (!currentUser || isNaN(amt) || amt < 1 || !wal) { msg.textContent = "الحد الأدنى 1 USDT + المحفظة"; return; }
+  if (bal < amt) { msg.textContent = "الرصيد غير كافٍ"; return; }
+  const s = loadStore();
+  s.requests.push({ uid:currentUser.uid, email:currentUser.email, type:"withdraw", amount:amt, wallet:wal, status:"pending" });
+  saveStore(s);
+  bwRenderUser();
+  msg.textContent = "تم إرسال طلب السحب.";
+  document.getElementById("wdAmt").value = "";
+  document.getElementById("wdWal").value = "";
+}
+</script>
+</body>
+</html>
