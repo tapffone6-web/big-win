@@ -3,15 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Big Win Test</title>
-</head>
-<body style="background:#0b1120;color:#fff;font-family:Arial;padding:24px;">
-  <h2 id="st">جاهز</h2>
-  <button id="btn" type="button" style="padding:14px 24px;font-size:18px;">اختبار الزر</button>
-  <script>
-    document.getElementById("btn").onclick = function () {
-      document.getElementById("st").textContent = "الزر شغال 100%";
-    };
-  </script>
-</body>
-</html>
+  <meta name="google" content="notranslate" />
+  <title>Big Win — منصة الاستثمار</title>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #131c31; --card-2: #0f172a;
+      --border: #26344f; --text: #f8fafc; --muted: #94a3b8;
+      --accent: #22c55e; --accent-dark: #052e16; --gold: #facc15;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 12px; }
+    .badge { background: rgba(34,197,94,.15); color: #4ade80; border: 1px solid rgba(34,197,94,.35); padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: bold; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .nav button { width: auto; flex: 1 1 120px; margin: 0; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .nav button.active { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .plan { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .plan h4 { margin: 0; color: var(--gold); }
+    .price { font-size: 20px; font-weight: bold; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .deposit-box { background: var(--card-2); border: 1px dashed var(--gold); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .addr { word-break: break-all; font-family: monospace; font-size: 13px; color: #4ade80; margin: 6px 0; direction: ltr; text-align: left; }
+    input, button { width: 100%; padding: 10px 12px; margin-top: 8px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; }
+    input { background: var(--card-2); color: var(--text); }
+    button { background: var(--accent); color: var(--accent-dark); font-weight: bold; cursor: pointer; border: none; }
+    button.secondary { background: #26344f; color: var(--text); }
+    button.danger { background: #ef4444; color: #fff; }
+    .hidden { display: none; }
+    .msg { margin-top: 10px; font-size: 1
