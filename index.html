@@ -11,6 +11,7 @@
     .card{background:#131c31;border:1px solid #26344f;border-radius:14px;padding:16px;margin-bottom:14px}
     .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
     .badge{background:#14532d;color:#4ade80;padding:5px 10px;border-radius:999px;font-size:13px}
+    .diag{background:#0f172a;border:1px solid #334155;color:#facc15;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;word-break:break-word}
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
     .stat{background:#0f172a;border:1px solid #26344f;border-radius:12px;padding:12px;text-align:center}
     .stat b{display:block;font-size:17px;color:#4ade80;margin-top:4px}
@@ -37,6 +38,8 @@
     </div>
     <div id="st" class="badge">جاهز — غير مسجل</div>
   </div>
+
+  <div id="diagBox" class="diag">جاري فحص Firebase...</div>
 
   <div id="authBox" class="card">
     <h3 style="margin-top:0">تسجيل الدخول أو إنشاء حساب</h3>
@@ -112,9 +115,6 @@
   </div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 const ADMIN = "tapffone6@gmail.com";
 const DEPOSIT_ADDR = "0xa1002027f00068ed0ae2546725f4340357167001";
@@ -125,35 +125,19 @@ const PLANS = [
   { id:"p4", name:"الباقة الرابعة", amt:100, daily:14,  days:30 },
   { id:"p5", name:"الباقة الخامسة", amt:200, daily:20,  days:30 }
 ];
-
-firebase.initializeApp({
-  apiKey: "AIzaSyD27MpnqX_b6GCUiuC9IleJIzZNRONVCR8",
-  authDomain: "big-win-app-e1800.firebaseapp.com",
-  projectId: "big-win-app-e1800",
-  storageBucket: "big-win-app-e1800.firebasestorage.app",
-  messagingSenderId: "921748557980",
-  appId: "1:921748557980:web:d0988c2ccf7d78f8291d59"
-});
-
-const auth = firebase.auth();
-const db = firebase.firestore();
-let bal = 0, unsubs = [];
+const diagBox = document.getElementById("diagBox");
+let auth = null, db = null, bal = 0, unsubs = [];
 
 async function copyText(text, msgEl, okText) {
-  try {
-    await navigator.clipboard.writeText(text);
-    msgEl.textContent = okText;
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
+  try { await navigator.clipboard.writeText(text); msgEl.textContent = okText; }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
     try { document.execCommand("copy"); msgEl.textContent = okText; }
     catch { msgEl.textContent = "انسخ يدوياً: " + text; }
     document.body.removeChild(ta);
   }
 }
-
 document.getElementById("copyDepBtn").onclick = () => copyText(DEPOSIT_ADDR, depMsg, "تم نسخ عنوان الإيداع!");
 document.getElementById("copyRefBtn").onclick = () => copyText(refLink.textContent, refMsg, "تم نسخ رابط الإحالة!");
 
@@ -167,75 +151,94 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
 const plansList = document.getElementById("plansList");
 PLANS.forEach(p => {
   const totalProfit = (p.daily * p.days).toFixed(2);
-  const d = document.createElement("div");
-  d.className = "item";
+  const d = document.createElement("div"); d.className = "item";
   d.innerHTML = `<b>${p.name}</b> — ${p.amt}$ | ربح يومي: <b style="color:#4ade80">${p.daily}$</b> | المدة: ${p.days} يوم (إجمالي الربح: ${totalProfit}$)`;
-  const btn = document.createElement("button");
-  btn.textContent = "استثمر الآن";
+  const btn = document.createElement("button"); btn.textContent = "استثمر الآن";
   btn.onclick = async () => {
-    const u = auth.currentUser;
-    if (!u) return;
+    if (!auth || !auth.currentUser) { planMsg.textContent = "Firebase غير متصل بعد."; return; }
     if (bal < p.amt) { planMsg.textContent = `رصيدك غير كافٍ. تحتاج ${p.amt} USDT.`; return; }
-    await db.collection("users").doc(u.uid).update({ balance: bal - p.amt });
-    await db.collection("investments").add({
-      uid:u.uid, email:u.email, planName:p.name, amount:p.amt,
-      dailyProfit:p.daily, days:p.days, status:"active"
-    });
+    await db.collection("users").doc(auth.currentUser.uid).update({ balance: bal - p.amt });
+    await db.collection("investments").add({ uid:auth.currentUser.uid, email:auth.currentUser.email, planName:p.name, amount:p.amt, dailyProfit:p.daily, days:p.days, status:"active" });
     planMsg.textContent = `تم تفعيل ${p.name} بنجاح!`;
   };
-  d.appendChild(btn);
-  plansList.appendChild(d);
+  d.appendChild(btn); plansList.appendChild(d);
 });
 
 document.getElementById("loginBtn").onclick = async () => {
   authMsg.textContent = "جاري الدخول...";
+  if (!auth) { authMsg.textContent = "تعذر تحميل Firebase من الشبكة الحالية."; return; }
   try { await auth.signInWithEmailAndPassword(email.value.trim(), pass.value); authMsg.textContent = ""; }
-  catch (e) { authMsg.textContent = e.message; }
+  catch (e) { authMsg.textContent = (e.code || "") + " " + (e.message || e); }
 };
 
 document.getElementById("regBtn").onclick = async () => {
   authMsg.textContent = "جاري الإنشاء...";
+  if (!auth) { authMsg.textContent = "تعذر تحميل Firebase من الشبكة الحالية."; return; }
   try {
     const ref = new URLSearchParams(location.search).get("ref") || "";
     const c = await auth.createUserWithEmailAndPassword(email.value.trim(), pass.value);
     await db.collection("users").doc(c.user.uid).set({ email:c.user.email, balance:0, referredBy:ref && ref!==c.user.uid ? ref : null }, { merge:true });
     authMsg.textContent = "";
-  } catch (e) { authMsg.textContent = e.message; }
+  } catch (e) { authMsg.textContent = (e.code || "") + " " + (e.message || e); }
 };
 
-document.getElementById("outBtn").onclick = () => auth.signOut();
+document.getElementById("outBtn").onclick = () => auth && auth.signOut();
 
 document.getElementById("depBtn").onclick = async () => {
-  const u = auth.currentUser;
   const amt = parseFloat(depAmt.value);
-  if (!u || isNaN(amt) || amt < 10) { depMsg.textContent = "الحد الأدنى 10 USDT"; return; }
-  await db.collection("requests").add({ uid:u.uid, email:u.email, type:"deposit", amount:amt, wallet:depTx.value.trim(), status:"pending", referralBonusPaid:false });
+  if (!auth || !auth.currentUser || isNaN(amt) || amt < 10) { depMsg.textContent = "الحد الأدنى 10 USDT"; return; }
+  await db.collection("requests").add({ uid:auth.currentUser.uid, email:auth.currentUser.email, type:"deposit", amount:amt, wallet:depTx.value.trim(), status:"pending", referralBonusPaid:false });
   depMsg.textContent = "تم إرسال طلب الإيداع."; depAmt.value = ""; depTx.value = "";
 };
 
 document.getElementById("wdBtn").onclick = async () => {
-  const u = auth.currentUser;
-  const amt = parseFloat(wdAmt.value);
-  const wal = wdWal.value.trim();
-  if (!u || isNaN(amt) || amt < 1 || !wal) { wdMsg.textContent = "الحد الأدنى 1 USDT + المحفظة"; return; }
+  const amt = parseFloat(wdAmt.value), wal = wdWal.value.trim();
+  if (!auth || !auth.currentUser || isNaN(amt) || amt < 1 || !wal) { wdMsg.textContent = "الحد الأدنى 1 USDT + المحفظة"; return; }
   if (bal < amt) { wdMsg.textContent = "الرصيد غير كافٍ"; return; }
-  await db.collection("requests").add({ uid:u.uid, email:u.email, type:"withdraw", amount:amt, wallet:wal, status:"pending" });
+  await db.collection("requests").add({ uid:auth.currentUser.uid, email:auth.currentUser.email, type:"withdraw", amount:amt, wallet:wal, status:"pending" });
   wdMsg.textContent = "تم إرسال طلب السحب."; wdAmt.value = ""; wdWal.value = "";
 };
 
-auth.onAuthStateChanged(async u => {
-  unsubs.forEach(f => f()); unsubs = [];
-  if (!u) {
-    st.textContent = "جاهز — غير مسجل";
-    authBox.classList.remove("hidden"); appBox.classList.add("hidden");
-    return;
-  }
-  authBox.classList.add("hidden"); appBox.classList.remove("hidden");
-  uEmail.textContent = u.email;
-  refLink.textContent = location.origin + location.pathname + "?ref=" + u.uid;
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+}
 
-  const uRef = db.collection("users").doc(u.uid);
-  const snap = await uRef.get();
-  if (!snap.exists) {
-    const ref = new URLSearchParams(location.search).get("ref") || "";
-    await uRef.set({ email:u.email, balance:0, referredBy:ref && ref!==u.uid ? ref :
+(async () => {
+  const bases = [
+    "https://www.gstatic.com/firebasejs/10.14.1/",
+    "https://cdn.jsdelivr.net/npm/firebase@10.14.1/compat/",
+    "https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/"
+  ];
+  let loaded = false;
+  for (const b of bases) {
+    try {
+      await loadScript(b + "firebase-app-compat.js");
+      await loadScript(b + "firebase-auth-compat.js");
+      await loadScript(b + "firebase-firestore-compat.js");
+      if (window.firebase) { loaded = true; diagBox.textContent = "OK: Firebase محمّل من " + b; break; }
+    } catch (_) {}
+  }
+  if (!loaded) { diagBox.textContent = "FAIL: تعذر تحميل سكربتات Firebase من الشبكة الحالية"; return; }
+
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp({
+        apiKey: "AIzaSyD27MpnqX_b6GCUiuC9IleJIzZNRONVCR8",
+        authDomain: "big-win-app-e1800.firebaseapp.com",
+        projectId: "big-win-app-e1800",
+        storageBucket: "big-win-app-e1800.firebasestorage.app",
+        messagingSenderId: "921748557980",
+        appId: "1:921748557980:web:d0988c2ccf7d78f8291d59"
+      });
+    }
+    auth = firebase.auth(); db = firebase.firestore();
+  } catch (e) { diagBox.textContent = "INIT ERR: " + (e.message || e); return; }
+
+  auth.onAuthStateChanged(async u => {
+    unsubs.forEach(f => f()); unsubs = [];
+    if (!u) { st.textContent = "جاهز — غير مسجل"; authBox.classList.remove("hidden"); appBox.classList.add("hidden"); return; }
+    authBox.classList.add("hidden"); appBox.classList.remove("hidden");
+    uEmail.textContent = u.email;
+    refLink.textContent = location.origin + location.pathname + "?ref=" + u.uid;
