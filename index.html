@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
   <title>Big Win — منصة الاستثمار</title>
   <style>
     :root {
@@ -214,4 +215,124 @@
       };
       document.getElementById("loginBtn").onclick = () => {
         if (window.__bwHandlers.login) return window.__bwHandlers.login();
-        document.getElementById("authMsg").textContent = "جاري تحميل نظام الدخول، أعد المح
+        document.getElementById("authMsg").textContent = "جاري تحميل نظام الدخول، أعد المحاولة بعد ثانية...";
+      };
+      document.getElementById("registerBtn").onclick = () => {
+        if (window.__bwHandlers.register) return window.__bwHandlers.register();
+        document.getElementById("authMsg").textContent = "جاري تحميل نظام التسجيل، أعد المحاولة بعد ثانية...";
+      };
+      document.getElementById("logoutBtn").onclick = () => window.__bwHandlers.logout && window.__bwHandlers.logout();
+      document.getElementById("depositBtn").onclick = () => window.__bwHandlers.deposit && window.__bwHandlers.deposit();
+      document.getElementById("withdrawBtn").onclick = () => window.__bwHandlers.withdraw && window.__bwHandlers.withdraw();
+    }
+    bindStaticUI();
+  </script>
+
+  <script type="module">
+    const authMsg = document.getElementById("authMsg");
+    const statusBadge = document.getElementById("statusBadge");
+
+    async function loadFirebaseSDK() {
+      const sources = [
+        {
+          app: "https://esm.sh/firebase@11.6.0/app",
+          auth: "https://esm.sh/firebase@11.6.0/auth",
+          fs: "https://esm.sh/firebase@11.6.0/firestore"
+        },
+        {
+          app: "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js",
+          auth: "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js",
+          fs: "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js"
+        }
+      ];
+
+      let lastErr;
+      for (const s of sources) {
+        try {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import(s.app),
+            import(s.auth),
+            import(s.fs)
+          ]);
+          return { appMod, authMod, fsMod };
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Firebase SDK failed to load");
+    }
+
+    try {
+      const { appMod, authMod, fsMod } = await loadFirebaseSDK();
+      const { initializeApp } = appMod;
+      const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } = authMod;
+      const { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, where, onSnapshot, updateDoc, serverTimestamp } = fsMod;
+
+      const ADMIN_EMAIL = "tapffone6@gmail.com";
+      const MIN_DEPOSIT = 10;
+      const MIN_WITHDRAW = 1;
+      const REF_BONUS_RATE = 0.10;
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyD27MpnqX_b6GCUiuC9IleJIzZNRONVCR8",
+        authDomain: "big-win-app-e1800.firebaseapp.com",
+        projectId: "big-win-app-e1800",
+        storageBucket: "big-win-app-e1800.firebasestorage.app",
+        messagingSenderId: "921748557980",
+        appId: "1:921748557980:web:d0988c2ccf7d78f8291d59"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      const authCard = document.getElementById("authCard");
+      const appArea = document.getElementById("appArea");
+      const adminTabBtn = document.getElementById("adminTabBtn");
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+      const planMsg = document.getElementById("planMsg");
+      const depMsg = document.getElementById("depMsg");
+      const wdMsg = document.getElementById("wdMsg");
+
+      let currentBalance = 0;
+      let unsubs = [];
+      function cleanup() { unsubs.forEach((fn) => fn && fn()); unsubs = []; }
+
+      window.__bwHandlers.invest = async (plan) => {
+        planMsg.textContent = "";
+        const user = auth.currentUser;
+        if (!user) return;
+        if (currentBalance < plan.amount) {
+          planMsg.textContent = `رصيدك غير كافٍ. تحتاج ${plan.amount} USDT، اذهب إلى قسم الإيداع.`;
+          return;
+        }
+        await updateDoc(doc(db, "users", user.uid), { balance: currentBalance - plan.amount });
+        await addDoc(collection(db, "investments"), {
+          uid: user.uid, email: user.email, planId: plan.id, planName: plan.name,
+          amount: plan.amount, dailyPct: plan.dailyPct, days: plan.days,
+          status: "active", createdAt: serverTimestamp()
+        });
+        planMsg.textContent = `تم تفعيل ${plan.name} بنجاح!`;
+      };
+
+      window.__bwHandlers.login = async () => {
+        authMsg.textContent = "جاري الدخول...";
+        try {
+          await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+          authMsg.textContent = "";
+        } catch (e) {
+          authMsg.textContent = e?.code || e?.message || "خطأ في الدخول";
+        }
+      };
+
+      window.__bwHandlers.register = async () => {
+        authMsg.textContent = "جاري إنشاء الحساب...";
+        try {
+          const refCode = new URLSearchParams(location.search).get("ref") || "";
+          const cred = await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+          await setDoc(doc(db, "users", cred.user.uid), {
+            email: cred.user.email, balance: 0,
+            referredBy: refCode && refCode !== cred.user.uid ? refCode : null,
+            createdAt: serverTimestamp()
+          
