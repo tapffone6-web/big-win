@@ -11,7 +11,7 @@
     .card{background:#131c31;border:1px solid #26344f;border-radius:14px;padding:16px;margin-bottom:14px}
     .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
     .badge{background:#14532d;color:#4ade80;padding:5px 10px;border-radius:999px;font-size:13px}
-    .diag{background:#0f172a;border:1px solid #334155;color:#facc15;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;word-break:break-word}
+    .diag{background:#0f172a;border:1px solid #334155;color:#4ade80;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;word-break:break-word}
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
     .stat{background:#0f172a;border:1px solid #26344f;border-radius:12px;padding:12px;text-align:center}
     .stat b{display:block;font-size:17px;color:#4ade80;margin-top:4px}
@@ -39,7 +39,7 @@
     <div id="st" class="badge">جاهز — غير مسجل</div>
   </div>
 
-  <div id="diagBox" class="diag">جاري فحص الاتصال...</div>
+  <div id="diagBox" class="diag">جاهز للعمل (الوضع المحلي نشط — يمكنك الدخول فوراً).</div>
 
   <div id="authBox" class="card">
     <h3 style="margin-top:0">تسجيل الدخول أو إنشاء حساب</h3>
@@ -126,25 +126,4 @@ const PLANS = [
   { id:"p4", name:"الباقة الرابعة", amt:100, daily:14,  days:30 },
   { id:"p5", name:"الباقة الخامسة", amt:200, daily:20,  days:30 }
 ];
-const STORAGE_KEY = "bigwin_demo_v1";
-const diagBox = document.getElementById("diagBox");
-let mode = "demo", auth = null, db = null, currentUser = null, bal = 0, unsubs = [];
-
-function loadStore() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { users:{}, investments:[], requests:[] }; }
-  catch { return { users:{}, investments:[], requests:[] }; }
-}
-function saveStore(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
-
-async function copyText(text, msgEl, okText) {
-  try { await navigator.clipboard.writeText(text); msgEl.textContent = okText; }
-  catch {
-    const ta = document.createElement("textarea"); ta.value = text;
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); msgEl.textContent = okText; }
-    catch { msgEl.textContent = "انسخ يدوياً: " + text; }
-    document.body.removeChild(ta);
-  }
-}
-document.getElementById("copyDepBtn").onclick = () => copyText(DEPOSIT_ADDR, depMsg, "تم نسخ عنوان الإيداع!");
-document.getElementById("copyRefBtn").onclick
+const STORAGE_KEY = "
