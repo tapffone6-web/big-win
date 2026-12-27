@@ -128,4 +128,23 @@ const PLANS = [
 ];
 const STORAGE_KEY = "bigwin_demo_v1";
 const diagBox = document.getElementById("diagBox");
-let
+let mode = "demo", auth = null, db = null, currentUser = null, bal = 0, unsubs = [];
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { users:{}, investments:[], requests:[] }; }
+  catch { return { users:{}, investments:[], requests:[] }; }
+}
+function saveStore(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+async function copyText(text, msgEl, okText) {
+  try { await navigator.clipboard.writeText(text); msgEl.textContent = okText; }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); msgEl.textContent = okText; }
+    catch { msgEl.textContent = "انسخ يدوياً: " + text; }
+    document.body.removeChild(ta);
+  }
+}
+document.getElementById("copyDepBtn").onclick = () => copyText(DEPOSIT_ADDR, depMsg, "تم نسخ عنوان الإيداع!");
+document.getElementById("copyRefBtn").onclick
