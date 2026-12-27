@@ -4,33 +4,256 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google" content="notranslate" />
-  <title>Big Win — منصة الاستثمار</title>
+  <title>Big Win</title>
   <style>
-    :root {
-      --bg: #0b1120; --card: #131c31; --card-2: #0f172a;
-      --border: #26344f; --text: #f8fafc; --muted: #94a3b8;
-      --accent: #22c55e; --accent-dark: #052e16; --gold: #facc15;
-    }
-    * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
-    .wrap { max-width: 920px; margin: 0 auto; }
-    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 12px; }
-    .badge { background: rgba(34,197,94,.15); color: #4ade80; border: 1px solid rgba(34,197,94,.35); padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: bold; }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .nav button { width: auto; flex: 1 1 120px; margin: 0; background: var(--card); color: var(--text); border: 1px solid var(--border); }
-    .nav button.active { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-    .plan { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .plan h4 { margin: 0; color: var(--gold); }
-    .price { font-size: 20px; font-weight: bold; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .deposit-box { background: var(--card-2); border: 1px dashed var(--gold); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-    .addr { word-break: break-all; font-family: monospace; font-size: 13px; color: #4ade80; margin: 6px 0; direction: ltr; text-align: left; }
-    input, button { width: 100%; padding: 10px 12px; margin-top: 8px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; }
-    input { background: var(--card-2); color: var(--text); }
-    button { background: var(--accent); color: var(--accent-dark); font-weight: bold; cursor: pointer; border: none; }
-    button.secondary { background: #26344f; color: var(--text); }
-    button.danger { background: #ef4444; color: #fff; }
-    .hidden { display: none; }
-    .msg { margin-top: 10px; font-size: 1
+    body{font-family:Arial,sans-serif;background:#0b1120;color:#f8fafc;margin:0;padding:16px}
+    .wrap{max-width:860px;margin:0 auto}
+    .card{background:#131c31;border:1px solid #26344f;border-radius:14px;padding:16px;margin-bottom:14px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .badge{background:#14532d;color:#4ade80;padding:5px 10px;border-radius:999px;font-size:13px}
+    input,button{width:100%;padding:10px 12px;margin-top:8px;border-radius:10px;border:1px solid #26344f;font-size:14px;box-sizing:border-box}
+    input{background:#0f172a;color:#fff}
+    button{background:#22c55e;color:#052e16;font-weight:bold;border:none;cursor:pointer}
+    button.sec{background:#26344f;color:#fff}
+    button.red{background:#ef4444;color:#fff}
+    .hidden{display:none}
+    .msg{color:#facc15;margin-top:8px;font-size:14px;word-break:break-word}
+    .nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .nav button{flex:1 1 110px;margin:0}
+    .nav button.active{background:#22c55e;color:#052e16}
+    .item{background:#0f172a;border:1px solid #26344f;padding:10px;border-radius:10px;margin-top:8px;font-size:13px}
+    .addr{direction:ltr;text-align:left;font-family:monospace;color:#4ade80;word-break:break-all;margin:6px 0}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card row">
+    <div>
+      <h2 style="margin:0">Big Win</h2>
+      <div style="color:#94a3b8;font-size:13px">منصة الاستثمار</div>
+    </div>
+    <div id="st" class="badge">جاهز — غير مسجل</div>
+  </div>
+
+  <div id="authBox" class="card">
+    <h3 style="margin-top:0">تسجيل الدخول أو إنشاء حساب</h3>
+    <input id="email" type="email" value="tapffone6@gmail.com" placeholder="البريد الإلكتروني" />
+    <input id="pass" type="password" placeholder="كلمة المرور" />
+    <button id="loginBtn" type="button">دخول</button>
+    <button id="regBtn" type="button" class="sec">إنشاء حساب جديد</button>
+    <div id="authMsg" class="msg"></div>
+  </div>
+
+  <div id="appBox" class="hidden">
+    <div class="card">
+      <div>الحساب: <b id="uEmail"></b></div>
+      <div style="margin-top:8px">الرصيد: <b id="uBal" style="color:#4ade80">0 USDT</b></div>
+      <button id="outBtn" type="button" class="sec">تسجيل الخروج</button>
+    </div>
+
+    <div class="nav">
+      <button type="button" class="tab active" data-t="tPlans">الباقات</button>
+      <button type="button" class="tab" data-t="tDep">الإيداع</button>
+      <button type="button" class="tab" data-t="tWd">السحب</button>
+      <button type="button" class="tab" data-t="tRef">الإحالات</button>
+      <button type="button" class="tab hidden" id="admBtn" data-t="tAdm">الأدمن</button>
+    </div>
+
+    <div id="tPlans" class="card secTab">
+      <h3 style="margin-top:0">الباقات</h3>
+      <div id="plansList"></div>
+      <div id="planMsg" class="msg"></div>
+      <h4>استثماراتي</h4>
+      <div id="myInv"></div>
+    </div>
+
+    <div id="tDep" class="card secTab hidden">
+      <h3 style="margin-top:0">الإيداع (الحد الأدنى 10 USDT — BEP20)</h3>
+      <div class="addr">0xa1002027f00068ed0ae2546725f4340357167001</div>
+      <input id="depAmt" type="number" min="10" step="any" placeholder="المبلغ (10 USDT على الأقل)" />
+      <input id="depTx" type="text" placeholder="TxID (اختياري)" />
+      <button id="depBtn" type="button">إرسال طلب إيداع</button>
+      <div id="depMsg" class="msg"></div>
+      <h4>إيداعاتي</h4>
+      <div id="myDep"></div>
+    </div>
+
+    <div id="tWd" class="card secTab hidden">
+      <h3 style="margin-top:0">السحب (الحد الأدنى 1 USDT — BEP20)</h3>
+      <input id="wdAmt" type="number" min="1" step="any" placeholder="المبلغ (1 USDT على الأقل)" />
+      <input id="wdWal" type="text" placeholder="عنوان محفظتك BEP20" />
+      <button id="wdBtn" type="button">إرسال طلب سحب</button>
+      <div id="wdMsg" class="msg"></div>
+      <h4>سحوباتي</h4>
+      <div id="myWd"></div>
+    </div>
+
+    <div id="tRef" class="card secTab hidden">
+      <h3 style="margin-top:0">الإحالات (10%)</h3>
+      <div id="refLink" class="addr"></div>
+      <div id="myRef"></div>
+    </div>
+
+    <div id="tAdm" class="card secTab hidden">
+      <h3 style="margin-top:0">لوحة الأدمن</h3>
+      <div id="admReq"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const ADMIN = "tapffone6@gmail.com";
+const PLANS = [
+  { id:"p1", name:"باقة البداية", amt:20, pct:3.5, days:7 },
+  { id:"p2", name:"باقة النمو", amt:100, pct:5, days:14 },
+  { id:"p3", name:"باقة VIP", amt:500, pct:7.5, days:30 }
+];
+
+firebase.initializeApp({
+  apiKey: "AIzaSyD27MpnqX_b6GCUiuC9IleJIzZNRONVCR8",
+  authDomain: "big-win-app-e1800.firebaseapp.com",
+  projectId: "big-win-app-e1800",
+  storageBucket: "big-win-app-e1800.firebasestorage.app",
+  messagingSenderId: "921748557980",
+  appId: "1:921748557980:web:d0988c2ccf7d78f8291d59"
+});
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+let bal = 0, unsubs = [];
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".secTab").forEach(s => s.classList.add("hidden"));
+  document.getElementById(b.dataset.t).classList.remove("hidden");
+});
+
+const plansList = document.getElementById("plansList");
+PLANS.forEach(p => {
+  const d = document.createElement("div");
+  d.className = "item";
+  d.innerHTML = `<b>${p.name}</b> — ${p.amt} USDT (${p.pct}% / ${p.days} أيام)`;
+  const btn = document.createElement("button");
+  btn.textContent = "استثمر الآن";
+  btn.onclick = async () => {
+    const u = auth.currentUser;
+    if (!u) return;
+    if (bal < p.amt) { document.getElementById("planMsg").textContent = "رصيدك غير كافٍ."; return; }
+    await db.collection("users").doc(u.uid).update({ balance: bal - p.amt });
+    await db.collection("investments").add({ uid:u.uid, email:u.email, planName:p.name, amount:p.amt, status:"active" });
+    document.getElementById("planMsg").textContent = "تم التفعيل!";
+  };
+  d.appendChild(btn);
+  plansList.appendChild(d);
+});
+
+document.getElementById("loginBtn").onclick = async () => {
+  document.getElementById("authMsg").textContent = "جاري الدخول...";
+  try { await auth.signInWithEmailAndPassword(email.value.trim(), pass.value); document.getElementById("authMsg").textContent = ""; }
+  catch (e) { document.getElementById("authMsg").textContent = e.message; }
+};
+
+document.getElementById("regBtn").onclick = async () => {
+  document.getElementById("authMsg").textContent = "جاري الإنشاء...";
+  try {
+    const ref = new URLSearchParams(location.search).get("ref") || "";
+    const c = await auth.createUserWithEmailAndPassword(email.value.trim(), pass.value);
+    await db.collection("users").doc(c.user.uid).set({ email:c.user.email, balance:0, referredBy:ref && ref!==c.user.uid ? ref : null }, { merge:true });
+    document.getElementById("authMsg").textContent = "";
+  } catch (e) { document.getElementById("authMsg").textContent = e.message; }
+};
+
+document.getElementById("outBtn").onclick = () => auth.signOut();
+
+document.getElementById("depBtn").onclick = async () => {
+  const u = auth.currentUser;
+  const amt = parseFloat(depAmt.value);
+  if (!u || isNaN(amt) || amt < 10) { depMsg.textContent = "الحد الأدنى 10 USDT"; return; }
+  await db.collection("requests").add({ uid:u.uid, email:u.email, type:"deposit", amount:amt, wallet:depTx.value.trim(), status:"pending", referralBonusPaid:false });
+  depMsg.textContent = "تم إرسال الطلب."; depAmt.value = ""; depTx.value = "";
+};
+
+document.getElementById("wdBtn").onclick = async () => {
+  const u = auth.currentUser;
+  const amt = parseFloat(wdAmt.value);
+  const wal = wdWal.value.trim();
+  if (!u || isNaN(amt) || amt < 1 || !wal) { wdMsg.textContent = "الحد الأدنى 1 USDT + المحفظة"; return; }
+  if (bal < amt) { wdMsg.textContent = "الرصيد غير كافٍ"; return; }
+  await db.collection("requests").add({ uid:u.uid, email:u.email, type:"withdraw", amount:amt, wallet:wal, status:"pending" });
+  wdMsg.textContent = "تم إرسال الطلب."; wdAmt.value = ""; wdWal.value = "";
+};
+
+auth.onAuthStateChanged(async u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  if (!u) {
+    st.textContent = "جاهز — غير مسجل";
+    authBox.classList.remove("hidden"); appBox.classList.add("hidden");
+    return;
+  }
+  authBox.classList.add("hidden"); appBox.classList.remove("hidden");
+  uEmail.textContent = u.email;
+  refLink.textContent = location.origin + location.pathname + "?ref=" + u.uid;
+
+  const uRef = db.collection("users").doc(u.uid);
+  const snap = await uRef.get();
+  if (!snap.exists) {
+    const ref = new URLSearchParams(location.search).get("ref") || "";
+    await uRef.set({ email:u.email, balance:0, referredBy:ref && ref!==u.uid ? ref : null });
+  }
+  unsubs.push(uRef.onSnapshot(d => { bal = Number(d.data()?.balance || 0); uBal.textContent = bal + " USDT"; }));
+  unsubs.push(db.collection("investments").where("uid","==",u.uid).onSnapshot(qs => {
+    myInv.innerHTML = ""; qs.forEach(s => myInv.innerHTML += `<div class="item">${s.data().planName} — ${s.data().amount} USDT (${s.data().status})</div>`);
+  }));
+  unsubs.push(db.collection("requests").where("uid","==",u.uid).onSnapshot(qs => {
+    myDep.innerHTML = ""; myWd.innerHTML = "";
+    qs.forEach(s => {
+      const r = s.data(), row = `<div class="item">${r.amount} USDT — ${r.status}</div>`;
+      if (r.type === "deposit") myDep.innerHTML += row; else myWd.innerHTML += row;
+    });
+  }));
+  unsubs.push(db.collection("users").where("referredBy","==",u.uid).onSnapshot(qs => {
+    myRef.innerHTML = ""; qs.forEach(s => myRef.innerHTML += `<div class="item">${s.data().email || s.id}</div>`);
+  }));
+
+  const isAdm = (u.email || "").toLowerCase() === ADMIN;
+  st.textContent = isAdm ? "متصل كأدمن" : "متصل";
+  admBtn.classList.toggle("hidden", !isAdm);
+  if (isAdm) {
+    unsubs.push(db.collection("requests").onSnapshot(qs => {
+      admReq.innerHTML = "";
+      qs.forEach(s => {
+        const r = s.data(), d = document.createElement("div");
+        d.className = "item";
+        d.innerHTML = `${r.email} | ${r.type} | ${r.amount} USDT | <b>${r.status}</b>`;
+        if (r.status === "pending") {
+          const ok = document.createElement("button"); ok.textContent = "قبول";
+          ok.onclick = async () => {
+            const target = db.collection("users").doc(r.uid), tSnap = await target.get(), tData = tSnap.data() || {}, tBal = Number(tData.balance || 0);
+            if (r.type === "deposit") {
+              await target.update({ balance: tBal + Number(r.amount) });
+              if (!r.referralBonusPaid && tData.referredBy && tData.referredBy !== r.uid) {
+                const refDoc = db.collection("users").doc(tData.referredBy), refSnap = await refDoc.get();
+                if (refSnap.exists) await refDoc.update({ balance: Number(refSnap.data().balance || 0) + Number(r.amount) * 0.10 });
+              }
+              await s.ref.update({ status:"approved", referralBonusPaid:true });
+            } else {
+              await target.update({ balance: Math.max(0, tBal - Number(r.amount)) });
+              await s.ref.update({ status:"approved" });
+            }
+          };
+          const no = document.createElement("button"); no.textContent = "رفض"; no.className = "red";
+          no.onclick = () => s.ref.update({ status:"rejected" });
+          d.appendChild(ok); d.appendChild(no);
+        }
+        admReq.appendChild(d);
+      });
+    }));
+  }
+});
+</script>
+</body>
+</html>
